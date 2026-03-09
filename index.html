@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Memory Search - Web Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg: #080812;
+            --surface: #0f0f1f;
+            --card: #12121f;
+            --accent: #7c3aed;
+            --accent2: #06b6d4;
+            --text: #e2e8f0;
+            --muted: #94a3b8;
+            --border: #1e1e3a;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Syne', sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+        }
+
+        /* Header Style */
+        .header {
+            text-align: center;
+            padding: 30px;
+            background: linear-gradient(135deg, #0f0f1f, #1a0a2e);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 10px 0;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            color: var(--muted);
+            font-family: 'Space Mono', monospace;
+            cursor: pointer;
+            padding: 10px 20px;
+            font-size: 0.9rem;
+        }
+
+        .tab-btn.active {
+            color: var(--accent2);
+            border-bottom: 2px solid var(--accent2);
+        }
+
+        /* Forms & Inputs */
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        textarea, input, select {
+            width: 100%;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 8px;
+            font-family: 'Space Mono', monospace;
+            box-sizing: border-box;
+        }
+
+        button.primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 15px;
+            transition: opacity 0.2s;
+        }
+
+        button.primary:hover { opacity: 0.8; }
+
+        /* Result Cards */
+        .result-card {
+            background: var(--surface);
+            border-left: 4px solid var(--accent);
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .tag {
+            display: inline-block;
+            background: var(--border);
+            color: var(--accent2);
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-right: 5px;
+        }
+
+        .relevance {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--accent2);
+            font-weight: bold;
+        }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div style="font-size: 3rem;">🧠</div>
+        <h1>AI Memory Search</h1>
+        <p style="font-family: 'Space Mono'; color: var(--muted);">JS + Semantic Vector Mock Prototype</p>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="showTab('add')">➕ Add Memory</button>
+        <button class="tab-btn" onclick="showTab('search')">🔍 Search</button>
+        <button class="tab-btn" onclick="showTab('analytics')">📊 Analytics</button>
+    </div>
+
+    <div id="tab-add" class="tab-content">
+        <div class="card">
+            <label style="color: var(--muted); font-size: 0.8rem;">MEMORY TEXT</label>
+            <textarea id="mem-text" rows="4" placeholder="What do you want to remember?"></textarea>
+            
+            <div style="display: flex; gap: 10px; margin-top: 15px;">
+                <div style="flex: 1;">
+                    <label style="color: var(--muted); font-size: 0.8rem;">CATEGORY</label>
+                    <select id="mem-cat">
+                        <option>General</option>
+                        <option>Work</option>
+                        <option>Personal</option>
+                        <option>Learning</option>
+                    </select>
+                </div>
+                <div style="flex: 1;">
+                    <label style="color: var(--muted); font-size: 0.8rem;">TAGS</label>
+                    <input type="text" id="mem-tags" placeholder="work, tech, idea">
+                </div>
+            </div>
+            <button class="primary" onclick="addMemory()">💾 Store Memory</button>
+            <p id="status-msg" style="text-align: center; color: var(--accent2); font-size: 0.9rem;"></p>
+        </div>
+    </div>
+
+    <div id="tab-search" class="tab-content hidden">
+        <div class="card">
+            <input type="text" id="search-query" placeholder="Search for something semantically..." oninput="handleSearch()">
+            <div id="search-results" style="margin-top: 20px;">
+                <p style="color: var(--muted); text-align: center;">Results will appear here...</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-analytics" class="tab-content hidden">
+        <div class="card">
+            <h3 style="margin-top:0">Memory Clusters</h3>
+            <canvas id="clusterChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- Data Engine ---
+    let memories = [
+        { id: 1, text: "I had a great meeting with the AI team about neural embeddings.", cat: "Work", tags: ["AI", "meeting"], date: "2024-05-20" },
+        { id: 2, text: "Grocery list: milk, eggs, bread, and coffee.", cat: "Personal", tags: ["shopping"], date: "2024-05-21" },
+        { id: 3, text: "Python tip: use list comprehensions for speed.", cat: "Learning", tags: ["coding"], date: "2024-05-22" }
+    ];
+
+    function showTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('tab-' + tabId).classList.remove('hidden');
+        event.currentTarget.classList.add('active');
+        if(tabId === 'analytics') renderChart();
+    }
+
+    function addMemory() {
+        const text = document.getElementById('mem-text').value;
+        const cat = document.getElementById('mem-cat').value;
+        const tags = document.getElementById('mem-tags').value.split(',');
+
+        if(!text) return;
+
+        const newMem = {
+            id: memories.length + 1,
+            text: text,
+            cat: cat,
+            tags: tags.map(t => t.trim()),
+            date: new Date().toISOString().split('T')[0]
+        };
+
+        memories.push(newMem);
+        document.getElementById('status-msg').innerText = "✅ Memory #" + newMem.id + " stored!";
+        document.getElementById('mem-text').value = "";
+    }
+
+    // --- Mock Semantic Search ---
+    // In a real app, you'd use Transformers.js here. 
+    // This mock uses keyword overlap to simulate relevance for the demo.
+    function handleSearch() {
+        const query = document.getElementById('search-query').value.toLowerCase();
+        const resultsDiv = document.getElementById('search-results');
+        
+        if(!query) {
+            resultsDiv.innerHTML = "";
+            return;
+        }
+
+        const filtered = memories.map(m => {
+            let score = 0;
+            if (m.text.toLowerCase().includes(query)) score = 0.95;
+            else if (m.cat.toLowerCase().includes(query)) score = 0.7;
+            return { ...m, score: (score * 100).toFixed(1) };
+        }).filter(m => m.score > 0).sort((a,b) => b.score - a.score);
+
+        resultsDiv.innerHTML = filtered.length ? "" : "No matches found.";
+        
+        filtered.forEach(r => {
+            resultsDiv.innerHTML += `
+                <div class="result-card">
+                    <div class="relevance">⚡ ${r.score}% match</div>
+                    <div style="font-size: 0.8rem; color: var(--muted); margin: 4px 0;">#${r.id} · ${r.cat} · ${r.date}</div>
+                    <div style="margin: 8px 0;">${r.text}</div>
+                    <div>${r.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+                </div>
+            `;
+        });
+    }
+
+    function renderChart() {
+        const ctx = document.getElementById('clusterChart').getContext('2d');
+        if(window.myChart) window.myChart.destroy();
+        
+        window.myChart = new Chart(ctx, {
+            type: 'bubble',
+            data: {
+                datasets: [{
+                    label: 'Memories',
+                    data: memories.map(m => ({ x: Math.random()*10, y: Math.random()*10, r: 10 })),
+                    backgroundColor: '#7c3aed'
+                }]
+            },
+            options: {
+                scales: { x: { display: false }, y: { display: false } },
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+</script>
+
+</body>
+</html>
